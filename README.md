@@ -1,24 +1,25 @@
-# Page d'invitation Telegram du club
+# Page d'invitation Telegram — Calci-Aire
+
+Page en ligne : **https://flightcom.github.io/calci-aire/**
 
 Contenu du dossier :
 
 - `index.html` — page d'accueil en deux étapes (installer Telegram, rejoindre le groupe)
-- `qr-groupe-telegram.png` — QR code du lien d'invitation direct (`https://t.me/+4XMDe5APBuk3Y2Fk`), 984×984 px, qualité impression
+- `qr-page-calci-aire.png` — **le QR à imprimer** : pointe vers la page ci-dessus, 1080×1080 px
+- `qr-groupe-telegram.png` — QR du lien d'invitation direct (`https://t.me/+4XMDe5APBuk3Y2Fk`) : à montrer sur écran en séance pour un ajout immédiat, mais à ne pas imprimer
 
-## Héberger la page sur GitHub Pages (gratuit)
+## Pourquoi imprimer le QR de la page et pas celui du lien direct ?
 
-```sh
-cd club-telegram
-git init && git add . && git commit -m "Page invitation Telegram"
-gh repo create club-telegram --public --source=. --push
-gh api repos/{owner}/club-telegram/pages -X POST -f 'source[branch]=main' -f 'source[path]=/'
-```
+Si le lien d'invitation Telegram est un jour révoqué ou régénéré, un QR imprimé du
+lien `t.me` devient définitivement invalide. Le QR de la page, lui, reste valable :
+il suffit de mettre à jour le lien dans `index.html` et de pousser (`git push`),
+la page se met à jour en une minute.
 
-La page sera disponible sous `https://<votre-compte>.github.io/club-telegram/` après une ou deux minutes.
+## En cas de changement du lien d'invitation
 
-## Générer le QR code final (celui à imprimer)
-
-Une fois la page en ligne, générez un QR pointant vers **l'URL de la page** (et non vers le lien t.me) :
+1. Remplacer le lien `https://t.me/+…` dans `index.html` (bouton de l'étape 2)
+2. `git add . && git commit -m "maj lien invitation" && git push`
+3. Régénérer éventuellement `qr-groupe-telegram.png` :
 
 ```sh
 python3 -m venv /tmp/qrenv && /tmp/qrenv/bin/pip install "qrcode[pil]"
@@ -26,29 +27,14 @@ python3 -m venv /tmp/qrenv && /tmp/qrenv/bin/pip install "qrcode[pil]"
 import qrcode
 from qrcode.constants import ERROR_CORRECT_H
 qr = qrcode.QRCode(error_correction=ERROR_CORRECT_H, box_size=24, border=4)
-qr.add_data('https://VOTRE-COMPTE.github.io/club-telegram/')
+qr.add_data('https://t.me/+NOUVEAU_LIEN')
 qr.make(fit=True)
-qr.make_image(fill_color='black', back_color='white').save('qr-page-club.png')
+qr.make_image(fill_color='black', back_color='white').save('qr-groupe-telegram.png')
 "
 ```
 
-## Important : quel QR imprimer ?
+## Réglage Telegram
 
-Imprimez de préférence le QR **de la page**, pas celui du lien t.me direct :
-
-- Si vous révoquez ou régénérez le lien d'invitation dans Telegram, un QR imprimé du lien t.me devient définitivement invalide.
-- Le QR de la page, lui, reste valable : il suffit de mettre à jour le lien dans `index.html`.
-
-Le fichier `qr-groupe-telegram.png` (lien direct) reste pratique pour un usage ponctuel : le montrer sur votre téléphone en séance pour faire rejoindre quelqu'un immédiatement.
-
-## À personnaliser dans `index.html`
-
-- Le titre `🪂 Groupe Telegram du club` (mettez le nom du club)
-- Le contact d'aide dans le pied de page
-- Le lien d'invitation si vous le régénérez un jour
-
-## Réglage recommandé dans Telegram
-
-Sur le lien d'invitation (groupe → Liens d'invitation → modifier) : activez
-**« Demandes d'adhésion »** pour qu'un admin valide chaque nouveau membre.
-La page `index.html` prévient déjà l'utilisateur que la validation n'est pas immédiate.
+« Demandes d'adhésion » est activé sur le lien d'invitation : chaque nouveau membre
+doit être approuvé par un admin. La page prévient l'utilisateur que la validation
+n'est pas immédiate.

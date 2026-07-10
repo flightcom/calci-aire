@@ -131,9 +131,12 @@ function cleanSubject(subject) {
   return (subject || '').replace(/^\s*((re|fwd?|tr)\s*:\s*)+/i, '').trim();
 }
 
-// Retire l'en-tête de transfert, compacte les sauts de ligne, tronque.
+// Retire les chevrons de citation, l'en-tête de transfert et le pied de page
+// Google Groups, compacte les sauts de ligne, tronque.
 function cleanBody(body) {
   var text = (body || '').trim();
+  // Chevrons de citation ajoutés par le transfert (« > » en début de ligne)
+  text = text.replace(/^[ \t]*>+[ \t]?/gm, '');
   // Si c'est un transfert, ne garder que ce qui suit le marqueur de transfert,
   // et retirer les lignes De:/Date:/À:/Objet: de son en-tête (au début seulement,
   // pour ne pas toucher au corps de l'annonce).
@@ -143,6 +146,14 @@ function cleanBody(body) {
     text = text.substring(text.indexOf(marker[0]) + marker[0].length);
     text = text.replace(/^(\s*(de|from|date|à|to|cc|objet|subject)\s*:.*\n)+/i, '');
   }
+  // Pied de page Google Groups (désabonnement, lien vers la discussion…)
+  var footer = text.search(
+    /^(vous recevez ce message, car vous êtes abonné|you received this message because you are subscribed)/im);
+  if (footer !== -1) {
+    text = text.substring(0, footer);
+  }
+  // Séparateur de signature « -- » resté orphelin en fin de message
+  text = text.replace(/\n--[ \t]*\s*$/, '');
   text = text.replace(/\n{3,}/g, '\n\n').trim();
   if (text.length > MAX_BODY_CHARS) {
     text = text.substring(0, MAX_BODY_CHARS) + '\n[…]';

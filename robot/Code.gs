@@ -23,6 +23,8 @@ var POLL_OPTIONS = ['✅ Je viens', '❌ Je ne viens pas', '🤔 Pas encore sûr
 var PROCESSED_LABEL = 'envoye-telegram';
 var IGNORED_LABEL = 'ignore-telegram';
 var MAX_BODY_CHARS = 1500;
+var MIN_IMAGE_BYTES = 15 * 1024; // ignore les logos de signature et pixels de tracking
+var MAX_IMAGES = 5;
 
 // Fonction principale, appelée par le déclencheur : relaie les nouveaux
 // courriels autorisés vers Telegram, étiquette et archive le reste.
@@ -43,7 +45,7 @@ function checkEmails() {
     });
 
     if (authorized && matches) {
-      postAnnouncement(subject, cleanBody(msg.getPlainBody()));
+      postAnnouncement(subject, cleanBody(msg.getPlainBody()), imageAttachments(msg));
       thread.addLabel(processed);
     } else {
       thread.addLabel(ignored);
@@ -52,12 +54,25 @@ function checkEmails() {
   });
 }
 
-function postAnnouncement(subject, body) {
+function postAnnouncement(subject, body, images) {
   var text = '📣 ' + subject + '\n\n' + body;
   telegram('sendMessage', {
     chat_id: prop('CHAT_ID'),
     message_thread_id: prop('TOPIC_ID'),
     text: text.substring(0, 4000),
+  });
+  // Une image qui échoue ne doit pas bloquer le reste de l'annonce
+  // (sinon le courriel resterait non étiqueté et serait reposté au passage suivant).
+  (images || []).forEach(function (img) {
+    try {
+      telegram('sendPhoto', {
+        chat_id: prop('CHAT_ID'),
+        message_thread_id: prop('TOPIC_ID'),
+        photo: img,
+      });
+    } catch (e) {
+      Logger.log('Image non envoyée (' + img.getName() + ') : ' + e);
+    }
   });
   telegram('sendPoll', {
     chat_id: prop('CHAT_ID'),
@@ -119,6 +134,15 @@ function telegram(method, params) {
 
 function prop(name) {
   return PropertiesService.getScriptProperties().getProperty(name);
+}
+
+// Les images du courriel (jointes ou intégrées au corps), hors imagettes de signature.
+function imageAttachments(msg) {
+  return msg.getAttachments({ includeInlineImages: true, includeAttachments: true })
+    .filter(function (a) {
+      return a.getContentType().indexOf('image/') === 0 && a.getSize() >= MIN_IMAGE_BYTES;
+    })
+    .slice(0, MAX_IMAGES);
 }
 
 function extractEmail(from) {
